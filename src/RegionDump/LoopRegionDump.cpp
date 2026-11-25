@@ -200,7 +200,7 @@ bool LoopRegionDump::visitLoop(Loop *L, Module *mod) {
     return false;
 
   // If we want to dump a particular region, look if it's this one
-  int regionIndex = dumpRequested(RegionsToDump, currFunc->getName());
+  int regionIndex = dumpRequested(RegionsToDump, currFunc->getName().str());
   if (!GlobalDump && regionIndex == -1) {
     return false;
   } else if (ReadFromFile) {

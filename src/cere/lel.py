@@ -93,7 +93,7 @@ def dump_fun(mode_opt, BINARY, COMPIL_OPT):
     Dump mode
     Call the linker and copy the original binary
     '''
-    safe_system(("{link} {opts} -o {binary} {libdir} " +
+    safe_system(("{link} -no-pie {opts} -o {binary} {libdir} " +
                  "-Wl,-z,now -lcere_dump -ldl"
     ).format(link=COMPILER, binary=BINARY,
              opts=COMPIL_OPT, Root=PROJECT_ROOT,libdir=LIBDIR_FLAGS))
@@ -225,7 +225,7 @@ def replay_fun(mode_opt, BINARY, COMPIL_OPT):
     safe_system(CLANG + " -c realmain.c")
     OPTS = compile_memory_dump_objects(mode_opt, DIR)
     with tempfile.NamedTemporaryFile() as f:
-        f.write(("{opts} -o {binary}  -Wl,--just-symbols={dump_dir}/static.sym"
+        f.write(("-no-pie {opts} -o {binary}  -Wl,--just-symbols={dump_dir}/static.sym"
                  + " objs.o realmain.o {args} "
                  + " {libdir} -lcere_load -Wl,-z,now"
                  + " -ldl {wrapper}\n").format(
@@ -246,15 +246,15 @@ def original_fun(mode_opt, BINARY, COMPIL_OPT):
         COMPIL_OPT += "-static"
 
     if(mode_opt.instrument_app):
-        safe_system(("{link} -o {binary} {opts} {libs} {libdir}").format(
+        safe_system(("{link} -no-pie -o {binary} {opts} {libs} {libdir}").format(
               link=COMPILER, binary=BINARY, opts=COMPIL_OPT, libs=PROFILE_LIB,
               libdir=LIBDIR_FLAGS))
     elif(mode_opt.instrument):
-        safe_system(("{link} -o {binary} {opts} {wrapper} {libdir}").format(
+        safe_system(("{link} -no-pie -o {binary} {opts} {wrapper} {libdir}").format(
               link=COMPILER, binary=BINARY, opts=COMPIL_OPT,
               wrapper=mode_opt.wrapper, libdir=LIBDIR_FLAGS))
     else:
-        safe_system(("{link} -o {binary} {opts}").format(link=COMPILER,
+        safe_system(("{link} -no-pie -o {binary} {opts}").format(link=COMPILER,
                 binary=BINARY, opts=COMPIL_OPT))
 
 

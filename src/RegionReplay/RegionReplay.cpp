@@ -153,9 +153,17 @@ std::vector<Value *> createLoopParameters(Function *currFunc, Module *mod,
     ConstantInt *const_int64_35 =
         ConstantInt::get(mod->getContext(), APInt(32, i, 10));
 
+#if LLVM_VERSION_MAJOR >= 13
+    Value *ptr_arrayidx = builder.CreateConstGEP1_32(ptr_vla->getAllocatedType(), ptr_vla, i, "arrayidx");
+#else
     Value *ptr_arrayidx = builder.CreateConstGEP1_32(ptr_vla, i, "arrayidx");
+#endif
 
+#if LLVM_VERSION_MAJOR >= 13
+    LoadInst *ptr_69 = builder.CreateLoad(ptr_arrayidx->getType()->getPointerElementType(), ptr_arrayidx, "");
+#else
     LoadInst *ptr_69 = builder.CreateLoad(ptr_arrayidx, const_int64_35);
+#endif
     LLVM_DEBUG(dbgs() << "Casting " << *ptr_69->getType() << " to "
                       << *args->getType() << "\n");
 
