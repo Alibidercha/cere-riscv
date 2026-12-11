@@ -40,6 +40,9 @@ void ptrace_getregs(pid_t pid, struct user_regs_struct *regs);
 #elif defined(__aarch64__)
 void ptrace_setregs(pid_t pid, struct user_pt_regs *regs);
 void ptrace_getregs(pid_t pid, struct user_pt_regs *regs);
+#elif defined(__riscv)
+void ptrace_setregs(pid_t pid, struct user_regs_struct *regs);
+void ptrace_getregs(pid_t pid, struct user_regs_struct *regs);
 #endif
 
 

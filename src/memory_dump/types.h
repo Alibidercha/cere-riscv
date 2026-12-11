@@ -46,6 +46,9 @@
 #elif defined(__aarch64__)
 #define SIZE_SYSCALL_BIN (8)
 #define SIZE_UNPROTECT_PROTECT_BIN (28)
+#elif defined(__riscv)
+#define SIZE_SYSCALL_BIN (8)
+#define SIZE_UNPROTECT_PROTECT_BIN (28)
 #endif
 
 enum tracer_state_t {

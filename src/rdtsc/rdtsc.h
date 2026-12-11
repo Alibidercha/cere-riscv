@@ -54,6 +54,8 @@ __inline__ void serialize(void) {
             :::"%eax","%ebx","%ecx","%edx");  // clobbered registers
 #elif defined (__aarch64__)
     __asm__ volatile("isb" : : : "memory");
+#elif defined (__riscv)
+    __asm__ volatile("fence" : : : "memory");
 #endif
 }
 
@@ -65,6 +67,9 @@ __inline__ unsigned long long int rdtsc() {
     return (d<<32) | a;
 #elif defined(__aarch64__)
     __asm__ volatile("mrs %0, cntvct_el0" : "=r" (a));
+    return a;
+#elif defined(__riscv)
+    __asm__ volatile("rdcycle %0" : "=r" (a));
     return a;
 #endif
 }

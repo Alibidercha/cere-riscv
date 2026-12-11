@@ -237,6 +237,98 @@ void debug_regs(pid_t pid) {
   }
 }
 
+#elif defined(__riscv)
+#define NB_MAX_ARGS 6
+
+/* arch/ABI   arg1   arg2   arg3   arg4   arg5   arg6   syscall */
+/* riscv64      a0     a1     a2     a3     a4     a5     a7      */
+static register_t inject_syscall(pid_t pid, int nb_args, register_t syscallid,
+                                 ...) {
+  assert(NB_MAX_ARGS >= nb_args);
+
+  register_t ret;
+  struct user_regs_struct regs, regs_backup;
+
+  ptrace_getregs(pid, &regs);
+  regs_backup = regs;
+
+  int i = 0;
+  va_list vargs;
+  va_start(vargs, syscallid);
+
+  unsigned long *regs_ptr[NB_MAX_ARGS] = {&(regs.a0), &(regs.a1),
+                                          &(regs.a2), &(regs.a3),
+                                          &(regs.a4), &(regs.a5)};
+
+  if (syscallid == SYS_unprotect_protect) {
+    regs.pc = (unsigned long)tracer_buff->unprotect_protect;
+    regs.a7 = SYS_mprotect;
+    regs.s6 = SYS_mprotect;
+    regs_ptr[3] = &(regs.s3);
+    regs_ptr[4] = &(regs.s4);
+    regs_ptr[5] = &(regs.s5);
+  } else {
+    regs.pc = (unsigned long)tracer_buff->syscall;
+    regs.a7 = syscallid;
+  }
+
+  for (i = 0; i < nb_args; i++) {
+    *(regs_ptr[i]) = va_arg(vargs, unsigned long);
+  }
+  va_end(vargs);
+
+  ptrace_setregs(pid, &regs);
+  ptrace_cont(pid);
+  wait_event(pid);
+  ptrace_getregs(pid, &regs);
+
+  ret = (register_t)regs.a0;
+
+  ptrace_setregs(pid, &regs_backup);
+
+  return ret;
+}
+
+register_t get_arg_from_regs(pid_t pid) {
+  struct user_regs_struct regs;
+  ptrace_getregs(pid, &regs);
+  return (register_t)regs.a0;
+}
+
+int get_syscallid(pid_t pid) {
+  struct user_regs_struct regs;
+  ptrace_getregs(pid, &regs);
+  return (int)regs.a7;
+}
+
+bool is_hook_sigtrap(pid_t pid) {
+  struct user_regs_struct regs;
+  ptrace_getregs(pid, &regs);
+  return ((register_t)regs.a7 == SYS_hook);
+}
+
+bool is_dump_sigtrap(pid_t pid) {
+  struct user_regs_struct regs;
+  ptrace_getregs(pid, &regs);
+  return ((register_t)regs.a7 == SYS_dump);
+}
+
+void clear_trap(pid_t pid) {
+  struct user_regs_struct regs;
+  ptrace_getregs(pid, &regs);
+  regs.pc += 4;
+  ptrace_setregs(pid, &regs);
+}
+
+void debug_regs(pid_t pid) {
+  struct user_regs_struct regs;
+  ptrace_getregs(pid, &regs);
+  debug_print("register [pc] = %lx\n", regs.pc);
+  debug_print("register [a0..a7] = %lx %lx %lx %lx %lx %lx %lx %lx\n",
+              regs.a0, regs.a1, regs.a2, regs.a3,
+              regs.a4, regs.a5, regs.a6, regs.a7);
+}
+
 #endif
 
 void protect_i(pid_t pid, char *start, size_t size) {

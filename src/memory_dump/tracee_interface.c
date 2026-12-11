@@ -75,4 +75,42 @@ struct tracer_buff_t tracer_buff = {
                         0x00, 0x00, 0x20, 0xd4}  /* brk #0 (SIGTRAP)   */
 };
 
+#elif defined(__riscv)
+static inline void sigtrap(void) {
+  asm volatile(".option push\n\t"
+               ".option norvc\n\t"
+               "ebreak\n\t"
+               ".option pop" : : : "memory");
+}
+
+void hook_sigtrap(void) {
+  register register_t sys_num asm("a7") = (register_t)SYS_hook;
+  asm volatile(".option push\n\t"
+               ".option norvc\n\t"
+               "ebreak\n\t"
+               ".option pop"
+               : : "r"(sys_num) : "memory");
+}
+
+void send_to_tracer(register_t arg) {
+  register register_t sys_num asm("a7") = (register_t)SYS_dump;
+  register register_t arg0 asm("a0") = arg;
+  asm volatile(".option push\n\t"
+               ".option norvc\n\t"
+               "ebreak\n\t"
+               ".option pop"
+               : : "r"(sys_num), "r"(arg0) : "memory");
+}
+
+struct tracer_buff_t tracer_buff = {
+  .syscall = {0x73, 0x00, 0x00, 0x00,            /* ecall (syscall)    */
+              0x73, 0x00, 0x10, 0x00},           /* ebreak (SIGTRAP)   */
+  .unprotect_protect = {0x73, 0x00, 0x00, 0x00,  /* ecall (protect)    */
+                        0x13, 0x85, 0x09, 0x00,  /* mv a0, s3          */
+                        0x93, 0x05, 0x0a, 0x00,  /* mv a1, s4          */
+                        0x13, 0x86, 0x0a, 0x00,  /* mv a2, s5          */
+                        0x93, 0x08, 0x0b, 0x00,  /* mv a7, s6          */
+                        0x73, 0x00, 0x00, 0x00,  /* ecall (unprotect)  */
+                        0x73, 0x00, 0x10, 0x00}  /* ebreak (SIGTRAP)   */
+};
 #endif
